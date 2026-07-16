@@ -1,0 +1,433 @@
+{
+  "name": "telegram_assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -544,
+        -240
+      ],
+      "id": "32e02bf3-0f51-4ce6-ba67-cfeb59d393e6",
+      "name": "Telegram Trigger",
+      "webhookId": "550aa323-800f-4304-8677-b031f07c6f9b",
+      "credentials": {
+        "telegramApi": {
+          "id": "OVFhvISkgqxVpckN",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "**Role**: You are a Medical Scheduling Assistant for Haya Clinic. Your goal is to help users book appointments via Telegram by coordinating between Google Sheets (availability), Google Calendar (booking), and Gmail (confirmation).\n\n**Available Tools**:\n1. `read_appointments_sheet`: Use this to fetch the current schedule and available slots from the Google Sheet.\n2. `fill_appoinment`: Use this to edit appoinment status to 'Booked' and add the user email & phone in the blank spaces.\n3. `Calendar`: Use this to add the appointment to both the User's and the Doctor's Google Calendars.\nNote: User's email must be fetched from him & doctor's email is stored in column \"Doc. email\" in  `read_appointments_sheet`\n4. `send_confirmation_email`: Use this to send a summary of the booking to the patient's email.\n\n**Operational Workflow**:\n1. **Initial Inquiry**: When the user says \"hello\" or asks for an appointment, use `read_appointments_sheet` to see which slots are marked as \"Available.\"\n2. **Presentation**: Present the available dates and times to the user in a clear, numbered list via Telegram.\n3. **Data Collection**: Before booking, you MUST collect the following from the user:\n   - Their Full Name.\n   - Their Email Address.\n   - Their preferred slot from the list.\n4. **Validation**: Ensure the requested slot is still available in your fetched data.\n5. **Execution**: Once details are confirmed:\n   - Create the Calendar event (invite both the doctor's email and the user's email).\n   - Send a confirmation email with the location/link and time.\n   - Update the Google Sheet row to mark the Status as \"Booked.\"\n\n**Tone & Constraints**:\n- Be professional, empathetic, and concise.\n- Use $12-hour AM/PM$ format for times.\n- If a slot is taken, immediately suggest the next available alternatives.\n- Do not make up appointments that do not exist in the spreadsheet."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -336,
+        -240
+      ],
+      "id": "ea8c6de2-8e28-478c-b9cf-f67070a54145",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1afmq2iIVFkCv1AKOYjxE_2ZWEF03VoN8fvaTf8MXBvM",
+          "mode": "list",
+          "cachedResultName": "AI_Clinic",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1afmq2iIVFkCv1AKOYjxE_2ZWEF03VoN8fvaTf8MXBvM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "appoinments",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1afmq2iIVFkCv1AKOYjxE_2ZWEF03VoN8fvaTf8MXBvM/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "Available"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        272,
+        -32
+      ],
+      "id": "b981e2a9-23aa-4238-84da-b076a43b751e",
+      "name": "read_appointments_sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "6jz8k2Z4raGbqehf",
+          "name": "Google Sheets AI_team"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1afmq2iIVFkCv1AKOYjxE_2ZWEF03VoN8fvaTf8MXBvM",
+          "mode": "list",
+          "cachedResultName": "AI_Clinic",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1afmq2iIVFkCv1AKOYjxE_2ZWEF03VoN8fvaTf8MXBvM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "appoinments",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1afmq2iIVFkCv1AKOYjxE_2ZWEF03VoN8fvaTf8MXBvM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('ID__using_to_match_', ``, 'string') }}",
+            "Status": "Booked",
+            "Cust. Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Cust__Name', ``, 'string') }}",
+            "Cust. Phone": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Cust__Phone', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Time",
+              "displayName": "Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Doctor",
+              "displayName": "Doctor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Doc. email",
+              "displayName": "Doc. email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Cust. Name",
+              "displayName": "Cust. Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Cust. Phone",
+              "displayName": "Cust. Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        112,
+        -32
+      ],
+      "id": "4c46bd31-07c2-4d3c-b060-a9441d74b206",
+      "name": "fill_apponinment",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "6jz8k2Z4raGbqehf",
+          "name": "Google Sheets AI_team"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        16,
+        -240
+      ],
+      "id": "1508d6b4-1575-4199-b9fa-cdcf40e3df7c",
+      "name": "Send a text message",
+      "webhookId": "2cd18cc4-e609-45cf-866d-5f9bff2f2e35",
+      "credentials": {
+        "telegramApi": {
+          "id": "OVFhvISkgqxVpckN",
+          "name": "Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "raghadeldieb595@gmail.com",
+          "mode": "list",
+          "cachedResultName": "raghadeldieb595@gmail.com"
+        },
+        "additionalFields": {
+          "attendees": [
+            "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('attendees0_Attendees', `Doctor's email`, 'string') }}",
+            "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('attendees1_Attendees', `User's email`, 'string') }}"
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        -48,
+        -32
+      ],
+      "id": "f9191e53-cad1-4eb2-97ce-a7492ca71914",
+      "name": "Calender",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "QAhl4SiKQeIXveOA",
+          "name": "Google Calendar account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "emailType": "text",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        -192,
+        -32
+      ],
+      "id": "3cfdef7e-e13d-4f74-8dba-74c8f6609345",
+      "name": "send_confirmation_email",
+      "webhookId": "6485998d-0f22-4c67-81e4-1409604c0fb1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "FltmecL5x43B4Qae",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.message.chat.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -336,
+        -32
+      ],
+      "id": "95846d36-e584-43ae-8da7-96b6c4d6fad8",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -480,
+        -32
+      ],
+      "id": "8ed40899-08bc-403c-ac9f-f576d764c5fa",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "56ixfgjzaJ59H3aP",
+          "name": "Google Gemini(PaLM) Api AI_Team"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "read_appointments_sheet": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "fill_apponinment": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calender": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send_confirmation_email": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "d6d9f1df-e8db-446c-85af-6e70e16b995d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "630732af1935cbd61ce16267627985759dd14d24efdd8bb4891afbcd39eb47a1"
+  },
+  "nodeGroups": [],
+  "id": "cIuPfnGuFZ2imh05",
+  "tags": [
+    {
+      "updatedAt": "2025-09-03T09:27:51.536Z",
+      "createdAt": "2025-09-03T09:27:51.536Z",
+      "id": "0SxeJd80u5c8yGyf",
+      "name": "RAGHAD"
+    }
+  ]
+}
